@@ -13,8 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `client.studioApi.scripts`, a public manager for Microservices. New scripts call it in place of `scripts.runWebService` and `scheduledProcess.postCompletion`, which keep calling VVCore. It exists when StudioApi is enabled for the Database, next to `workflow` and `permissions`. Its routes are served by the .NET StudioApi. While `studioApiUrl` names the Lambda StudioApi, which has no Microservices routes, point it at the .NET host with `useBaseUrl`.
 - `studioApi.scripts.run(name, data, usId)` posts `data` as the request body to the StudioApi route `StudioApi.MicroserviceRun` (`POST /api/v1/Microservices/run?name=&usId=`), the same body that `scripts.runWebService` sends. `usId` is omitted when not given. It returns the `{ meta, data }` envelope unparsed, as every manager does.
-- `studioApi.scripts.complete(runToken, result, message)` posts the Completion of a scheduled Run to `StudioApi.ScheduledRunCompletion` (`POST /api/v1/Microservices/runs/{runToken}/completion`) with `action=complete`.
-- Before each request, `run` and `complete` get a fresh JWT for the script user from VVCore. They reject without calling StudioApi when that JWT expires within 30 seconds.
+- `studioApi.scripts.complete(runToken, result, message)` posts the Completion of a scheduled Run to `StudioApi.ScheduledRunCompletion` (`POST /api/v1/Microservices/runs/{runToken}/completion`) with `action=complete`. `result` is sent as a string and is omitted when not given, `null` or empty.
 - `studioApi.scripts.useBaseUrl(url)` sends `studioApi.scripts` requests to another StudioApi host. `workflow` and `permissions` keep `studioApiUrl`. `null` or an empty string goes back to `studioApiUrl`.
 
 ### Removed

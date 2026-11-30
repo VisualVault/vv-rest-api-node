@@ -108,27 +108,24 @@ describe('studioApi.scripts', () => {
             ]);
         });
 
-        it('authorizes the Completion with a JWT that VVCore issued for this call', async () => {
+        it('posts only the action when no result or message is given', async () => {
             const client = await authenticate();
             server.requests.length = 0;
-            server.issuedJwts.length = 0;
 
-            await client.studioApi.scripts.complete(RUN_TOKEN, true, 'done');
+            await client.studioApi.scripts.complete(RUN_TOKEN);
 
             const completionRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
-            expect(server.issuedJwts).toHaveLength(1);
-            expect(completionRequest.authorization).toBe(`Bearer ${server.issuedJwts[0]}`);
+            expect(completionRequest.query).toEqual({ action: 'complete' });
         });
 
-        it('rejects without calling StudioApi when the JWT from VVCore expires within 30 seconds', async () => {
+        it('sends a result of 0 as the string "0"', async () => {
             const client = await authenticate();
-            server.jwtLifetimeMs = 10 * 1000;
             server.requests.length = 0;
 
-            await expect(client.studioApi.scripts.complete(RUN_TOKEN, true, 'done'))
-                .rejects.toThrow(/expires within 30 seconds/);
+            await client.studioApi.scripts.complete(RUN_TOKEN, 0);
 
-            expect(server.requests.some((request) => request.host === STUDIO_API_URL)).toBe(false);
+            const completionRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
+            expect(completionRequest.query).toEqual({ action: 'complete', result: '0' });
         });
     });
 
@@ -152,7 +149,8 @@ describe('studioApi.scripts', () => {
             expect(response).toBe(JSON.stringify({ meta: { status: 200 }, data: { ranOn: STUDIO_API_URL } }));
         });
 
-        it('authorizes the run with a JWT that VVCore issued for this call', async () => {
+        it('uses the JWT that VVCore issued in place of one that has expired', async () => {
+            server.jwtLifetimeMs = 10 * 1000;
             const client = await authenticate();
             server.requests.length = 0;
             server.issuedJwts.length = 0;
@@ -162,6 +160,17 @@ describe('studioApi.scripts', () => {
             const runRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
             expect(server.issuedJwts).toHaveLength(1);
             expect(runRequest.authorization).toBe(`Bearer ${server.issuedJwts[0]}`);
+        });
+
+        it('reuses the JWT of the StudioApi session while it is still valid', async () => {
+            const client = await authenticate();
+            server.requests.length = 0;
+            server.issuedJwts.length = 0;
+
+            await client.studioApi.scripts.run('Invoice Total', {});
+            await client.studioApi.scripts.complete(RUN_TOKEN, true);
+
+            expect(server.issuedJwts).toHaveLength(0);
         });
 
         it('sends only the name in the query string when no usId is given', async () => {
