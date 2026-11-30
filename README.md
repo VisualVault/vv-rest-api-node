@@ -113,7 +113,11 @@ When enabled, the following additional API modules are available:
 - **docApi** - Enhanced document operations
 - **formsApi** - Enhanced forms operations
 - **objectsApi** - Object model operations
-- **studioApi** - Workflow and studio operations
+- **studioApi** - Workflow and studio operations. `studioApi.scripts` runs Microservices and reports Completions; new scripts call it in place of `scripts.runWebService` and `scheduledProcess.postCompletion`. It needs the .NET StudioApi, which serves the `api/v1/Microservices` routes. While the `studioApiUrl` that VVCore reports names the Lambda StudioApi, which has no Microservices routes, call `useBaseUrl` with the .NET StudioApi host:
+  - `run(name, data, usId)` runs an On demand Microservice and returns its `{ meta, data }` envelope as a string.
+  - `complete(runToken, result, message)` reports the Completion of a scheduled Run.
+  - `useBaseUrl(url)` sends `studioApi.scripts` requests to another StudioApi host; the other `studioApi` managers keep `studioApiUrl`. `useBaseUrl(null)` goes back to `studioApiUrl`.
+  - `client.studioApi` is `null` when VVCore reports no StudioApi. When StudioApi is not enabled for the Database, `client.studioApi.isEnabled` is `false` and `studioApi.scripts` is missing.
 - **notificationsApi** - Real-time notifications
 - **utilization** - LoginEvent queries, as `client.utilization`. It is `null` on an instance with no Utilization service, so check it before use.
 

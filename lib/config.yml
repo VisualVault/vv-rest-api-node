@@ -136,6 +136,7 @@ ResourceUri:
     WorkflowHistoryObject: /workflowhistories/{workflowId}/objects/{objectId}
     WorkflowHistoryRunningObject: /workflowhistories/{workflowId}/objects/{objectId}/running
     ScheduledRunCompletion: /api/v1/Microservices/runs/{runToken}/completion
+    MicroserviceRun: /api/v1/Microservices/run
   NotificationsApi:
     ForceUIRefresh: /Users/{id}/ForceUIRefresh
   UtilizationApi:

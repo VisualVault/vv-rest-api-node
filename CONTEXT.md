@@ -52,3 +52,23 @@ Utilization data ran after it was issued. The service refuses it, and the only
 recovery is to run the query again from its first page. The library reports
 this as `StaleCursorError`.
 _Avoid_: Expired cursor, invalid cursor, cursor timeout
+
+### Microservices
+
+**Microservice**:
+A Node script that a tenant defines in StudioApi and the Node script server
+runs. An **On demand** Microservice runs when an API call asks for it and
+returns its result to the caller.
+_Avoid_: OutsideProcess
+
+**Run**:
+One execution of a Microservice. A Schedule starts a scheduled Run; an API call
+starts an on-demand Run.
+
+**Run token**:
+The opaque identifier that a scheduled Run receives. It correlates a Completion
+with its Run within one Database. It is not a credential.
+
+**Completion**:
+The signal that a scheduled Run has finished. The script itself sends it, and
+it names the Run by its Run token.

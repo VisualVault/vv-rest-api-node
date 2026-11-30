@@ -1,17 +1,18 @@
-import vvRestApi, { Authorize, VVClient, RoleType, CompletionTarget, StaleCursorError } from 'visualvault-api';
+import vvRestApi, { Authorize, VVClient, RoleType, StaleCursorError } from 'visualvault-api';
 import type { LoginEvent, LoginEventsPage, LoginEventsResponse } from 'visualvault-api';
-import { MemberType, CompletionTarget as CompletionTargetFromConstants } from 'visualvault-api/constants';
+import { MemberType } from 'visualvault-api/constants';
 
 const auth: Authorize = new vvRestApi.authorize();
 
 async function useClient(client: VVClient): Promise<void> {
     const forms: string = await client.forms.getFormTemplates({ q: '' });
     const variables: object = await client.studioApi.workflow.getWorkflowVariables(null, 'workflow-id');
-    client.setCompletionTarget('studioapi');
-    client.setCompletionTarget(CompletionTarget.StudioApi);
-    client.setCompletionTarget(CompletionTargetFromConstants.StudioApi);
-    const completion: string = await client.scheduledProcess.postCompletion('run-token', 'complete', true, 'done');
-    console.log(forms, variables, completion, RoleType, MemberType, auth);
+    const completion: string = await client.scheduledProcess.postCompletion('process-id', 'complete', true, 'done');
+    client.studioApi.scripts.useBaseUrl('https://studioapi.example.com');
+    client.studioApi.scripts.useBaseUrl(null);
+    const runResult: string = await client.studioApi.scripts.run('Invoice Total', { formId: 'INV-0042' }, 'user-id');
+    const runCompletion: string = await client.studioApi.scripts.complete('run-token', true, 'done');
+    console.log(forms, variables, completion, runResult, runCompletion, RoleType, MemberType, auth);
 }
 
 async function useUtilization(client: VVClient): Promise<void> {
