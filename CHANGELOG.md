@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0-beta.3]
+
+### Added
+- `client.studioApi.microservices`, a public manager for Microservices. New scripts call it in place of `scripts.runWebService` and `scheduledProcess.postCompletion`, which keep calling VVCore. It exists when StudioApi is enabled for the Database, next to `workflow` and `permissions`. Its routes are served by the .NET StudioApi. While `studioApiUrl` names the Lambda StudioApi, which has no Microservices routes, point it at the .NET host with `useBaseUrl`.
+- `studioApi.microservices.run(name, data, usId)` posts `data` as the request body to the StudioApi route `StudioApi.MicroserviceRun` (`POST /api/v1/Microservices/run?name=&usId=`), the same body that `scripts.runWebService` sends. `usId` is omitted when not given. It returns the `{ meta, data }` envelope unparsed, as every manager does.
+- `studioApi.microservices.complete(runToken, result, message)` posts the Completion of a scheduled Run to `StudioApi.ScheduledRunCompletion` (`POST /api/v1/Microservices/runs/{runToken}/completion`) with `action=complete`. `result` is sent as a string and is omitted when not given, `null` or empty.
+- `studioApi.microservices.useBaseUrl(url)` sends `studioApi.microservices` requests to another StudioApi host. `workflow` and `permissions` keep `studioApiUrl`. `null` or an empty string goes back to `studioApiUrl`.
+
+### Removed
+- `VVClient.setCompletionTarget(target)` and the `CompletionTarget` constant, with its exports from the package root and `visualvault-api/constants`. Both were added in 2.2.0-beta.1. `scheduledProcess.postCompletion` always posts to VVCore again, as in 2.1.0. Call `studioApi.microservices.complete` to post a Completion to StudioApi.
+- The internal `studioApi.scheduledRuns` manager and `studioApi.useJwt`, replaced by `studioApi.microservices`.
+
 ## [2.2.0-beta.2] - 2026-11-13
 
 ### Added
