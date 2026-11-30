@@ -8,10 +8,10 @@ async function useClient(client: VVClient): Promise<void> {
     const forms: string = await client.forms.getFormTemplates({ q: '' });
     const variables: object = await client.studioApi.workflow.getWorkflowVariables(null, 'workflow-id');
     const completion: string = await client.scheduledProcess.postCompletion('process-id', 'complete', true, 'done');
-    client.studioApi.scripts.useBaseUrl('https://studioapi.example.com');
-    client.studioApi.scripts.useBaseUrl(null);
-    const runResult: string = await client.studioApi.scripts.run('Invoice Total', { formId: 'INV-0042' }, 'user-id');
-    const runCompletion: string = await client.studioApi.scripts.complete('run-token', true, 'done');
+    client.studioApi.microservices.useBaseUrl('https://studioapi.example.com');
+    client.studioApi.microservices.useBaseUrl(null);
+    const runResult: string = await client.studioApi.microservices.run('Invoice Total', { formId: 'INV-0042' }, 'user-id');
+    const runCompletion: string = await client.studioApi.microservices.complete('run-token', true, 'done');
     console.log(forms, variables, completion, runResult, runCompletion, RoleType, MemberType, auth);
 }
 

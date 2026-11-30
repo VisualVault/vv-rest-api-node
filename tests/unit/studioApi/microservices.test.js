@@ -78,7 +78,7 @@ function authenticate() {
     return new Authorize().getVaultApi('client-id', 'client-secret', 'script.user', 'password', AUDIENCE, VAULT_URL, 'cust', 'db');
 }
 
-describe('studioApi.scripts', () => {
+describe('studioApi.microservices', () => {
     let server;
 
     beforeEach(() => {
@@ -95,7 +95,7 @@ describe('studioApi.scripts', () => {
             const client = await authenticate();
             server.requests.length = 0;
 
-            await client.studioApi.scripts.complete(RUN_TOKEN, false, 'Failed step 3');
+            await client.studioApi.microservices.complete(RUN_TOKEN, false, 'Failed step 3');
 
             const studioApiRequests = server.requests.filter((request) => request.host === STUDIO_API_URL);
             expect(studioApiRequests.map(({ method, path, query, body }) => ({ method, path, query, body }))).toEqual([
@@ -112,7 +112,7 @@ describe('studioApi.scripts', () => {
             const client = await authenticate();
             server.requests.length = 0;
 
-            await client.studioApi.scripts.complete(RUN_TOKEN);
+            await client.studioApi.microservices.complete(RUN_TOKEN);
 
             const completionRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
             expect(completionRequest.query).toEqual({ action: 'complete' });
@@ -122,7 +122,7 @@ describe('studioApi.scripts', () => {
             const client = await authenticate();
             server.requests.length = 0;
 
-            await client.studioApi.scripts.complete(RUN_TOKEN, 0);
+            await client.studioApi.microservices.complete(RUN_TOKEN, 0);
 
             const completionRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
             expect(completionRequest.query).toEqual({ action: 'complete', result: '0' });
@@ -135,7 +135,7 @@ describe('studioApi.scripts', () => {
             server.requests.length = 0;
             const data = [{ name: 'Form ID', value: 'INV-0042' }];
 
-            const response = await client.studioApi.scripts.run('Invoice Total', data, 'user-session-7');
+            const response = await client.studioApi.microservices.run('Invoice Total', data, 'user-session-7');
 
             const studioApiRequests = server.requests.filter((request) => request.host === STUDIO_API_URL);
             expect(studioApiRequests.map(({ method, path, query, body }) => ({ method, path, query, body }))).toEqual([
@@ -155,7 +155,7 @@ describe('studioApi.scripts', () => {
             server.requests.length = 0;
             server.issuedJwts.length = 0;
 
-            await client.studioApi.scripts.run('Invoice Total', {});
+            await client.studioApi.microservices.run('Invoice Total', {});
 
             const runRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
             expect(server.issuedJwts).toHaveLength(1);
@@ -167,8 +167,8 @@ describe('studioApi.scripts', () => {
             server.requests.length = 0;
             server.issuedJwts.length = 0;
 
-            await client.studioApi.scripts.run('Invoice Total', {});
-            await client.studioApi.scripts.complete(RUN_TOKEN, true);
+            await client.studioApi.microservices.run('Invoice Total', {});
+            await client.studioApi.microservices.complete(RUN_TOKEN, true);
 
             expect(server.issuedJwts).toHaveLength(0);
         });
@@ -177,7 +177,7 @@ describe('studioApi.scripts', () => {
             const client = await authenticate();
             server.requests.length = 0;
 
-            await client.studioApi.scripts.run('Invoice Total', {});
+            await client.studioApi.microservices.run('Invoice Total', {});
 
             const runRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
             expect(runRequest.query).toEqual({ name: 'Invoice Total' });
@@ -187,10 +187,10 @@ describe('studioApi.scripts', () => {
     describe('useBaseUrl', () => {
         it('sends Completions to the given host', async () => {
             const client = await authenticate();
-            client.studioApi.scripts.useBaseUrl(DOTNET_STUDIO_API_URL);
+            client.studioApi.microservices.useBaseUrl(DOTNET_STUDIO_API_URL);
             server.requests.length = 0;
 
-            const response = await client.studioApi.scripts.complete(RUN_TOKEN, true, 'done');
+            const response = await client.studioApi.microservices.complete(RUN_TOKEN, true, 'done');
 
             const completionRequest = server.requests.find((request) => request.path.endsWith('/completion'));
             expect(completionRequest.host).toBe(DOTNET_STUDIO_API_URL);
@@ -200,10 +200,10 @@ describe('studioApi.scripts', () => {
 
         it('sends runs to the given host, with a trailing slash in the URL', async () => {
             const client = await authenticate();
-            client.studioApi.scripts.useBaseUrl(`${DOTNET_STUDIO_API_URL}/`);
+            client.studioApi.microservices.useBaseUrl(`${DOTNET_STUDIO_API_URL}/`);
             server.requests.length = 0;
 
-            const response = await client.studioApi.scripts.run('Invoice Total', {});
+            const response = await client.studioApi.microservices.run('Invoice Total', {});
 
             const runRequest = server.requests.find((request) => request.path.endsWith('/run'));
             expect(runRequest.host).toBe(DOTNET_STUDIO_API_URL);
@@ -213,7 +213,7 @@ describe('studioApi.scripts', () => {
 
         it('leaves the workflow manager on studioApiUrl', async () => {
             const client = await authenticate();
-            client.studioApi.scripts.useBaseUrl(DOTNET_STUDIO_API_URL);
+            client.studioApi.microservices.useBaseUrl(DOTNET_STUDIO_API_URL);
             server.requests.length = 0;
 
             await client.studioApi.workflow.getWorkflow('workflow-1');
@@ -225,11 +225,11 @@ describe('studioApi.scripts', () => {
 
         it('goes back to studioApiUrl when given null', async () => {
             const client = await authenticate();
-            client.studioApi.scripts.useBaseUrl(DOTNET_STUDIO_API_URL);
-            client.studioApi.scripts.useBaseUrl(null);
+            client.studioApi.microservices.useBaseUrl(DOTNET_STUDIO_API_URL);
+            client.studioApi.microservices.useBaseUrl(null);
             server.requests.length = 0;
 
-            await client.studioApi.scripts.complete(RUN_TOKEN, true, 'done');
+            await client.studioApi.microservices.complete(RUN_TOKEN, true, 'done');
 
             const completionRequest = server.requests.find((request) => request.path.endsWith('/completion'));
             expect(completionRequest.host).toBe(STUDIO_API_URL);
@@ -244,7 +244,7 @@ describe('studioApi.scripts', () => {
             const client = await authenticate();
 
             expect(client.studioApi.isEnabled).toBe(false);
-            expect(client.studioApi.scripts).toBeUndefined();
+            expect(client.studioApi.microservices).toBeUndefined();
         });
 
         it('has a null studioApi when VVCore reports no StudioApi', async () => {
