@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import vvRestApi, { Authorize, VVClient, RoleType, StaleCursorError } from 'visualvault-api';
 import type { LoginEvent, LoginEventsPage, LoginEventsResponse } from 'visualvault-api';
 import { MemberType } from 'visualvault-api/constants';
@@ -6,13 +7,14 @@ const auth: Authorize = new vvRestApi.authorize();
 
 async function useClient(client: VVClient): Promise<void> {
     const forms: string = await client.forms.getFormTemplates({ q: '' });
-    const variables: object = await client.studioApi.workflow.getWorkflowVariables(null, 'workflow-id');
+    const variables: string = await client.studioApi.workflow.getWorkflowVariables(null, 'workflow-id');
+    const formPdf: Buffer = await client.forms.getFormInstancePDF('template-id', 'instance-id');
     const completion: string = await client.scheduledProcess.postCompletion('process-id', 'complete', true, 'done');
     client.studioApi.microservices.useBaseUrl('https://studioapi.example.com');
     client.studioApi.microservices.useBaseUrl(null);
     const runResult: string = await client.studioApi.microservices.run('Invoice Total', { formId: 'INV-0042' }, 'user-id');
     const runCompletion: string = await client.studioApi.microservices.complete('run-token', true, 'done');
-    console.log(forms, variables, completion, runResult, runCompletion, RoleType, MemberType, auth);
+    console.log(forms, variables, formPdf, completion, runResult, runCompletion, RoleType, MemberType, auth);
 }
 
 async function useUtilization(client: VVClient): Promise<void> {

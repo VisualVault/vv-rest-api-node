@@ -143,6 +143,19 @@ describe('connection retry', () => {
         expect(vv.requests.filter(r => r.path.endsWith('/sites/site-1/users'))).toHaveLength(4);
     });
 
+    it.each(['ECONNRESET', 'ETIMEDOUT', 'ESOCKETTIMEDOUT'])('sends a POST once and rejects at once on %s, as the server may already have it', async (code) => {
+        const client = await clientFromValidJwt();
+        vv.respond('/sites/site-1/users', () => Response.json({ data: { id: 'user-1' } }));
+        vv.failNext('/sites/site-1/users', [code]);
+        useFakeTimers();
+
+        const { error } = await settle(client.users.postUsers({}, { userId: 'alice' }, 'site-1'));
+
+        expect(error).toBeInstanceOf(TypeError);
+        expect(error.cause.code).toBe(code);
+        expect(vv.requests.filter(r => r.path.endsWith('/sites/site-1/users'))).toHaveLength(1);
+    });
+
     it('waits 250 ms, then 500 ms, then 750 ms between attempts', async () => {
         const client = await clientFromValidJwt();
         vv.respond('/sites/site-1/users', () => Response.json({ data: [] }));
@@ -221,10 +234,10 @@ describe('connection retry', () => {
         expect(calls).toBe(2);
     });
 
-    it('sends the full upload body again when a stream upload is retried', async () => {
+    it('sends the full upload body again when a stream upload is retried after a refused connection', async () => {
         const client = await clientFromValidJwt();
         vv.respond('/files', () => Response.json({ data: { id: 'file-1' } }));
-        vv.failNext('/files', ['ECONNRESET']);
+        vv.failNext('/files', ['ECONNREFUSED']);
         useFakeTimers();
 
         const { value, error } = await settle(
@@ -269,6 +282,22 @@ describe('connection retry', () => {
         const tokenRequests = vv.requests.filter(r => r.path === '/OAuth/Token');
         expect(tokenRequests).toHaveLength(2);
         expect(new URLSearchParams(tokenRequests[1].body).get('grant_type')).toBe('password');
+    });
+
+    it('acquires a token when the token request first gets a reset connection', async () => {
+        vv.respond('/OAuth/Token', () => Response.json({
+            access_token: 'access-1', expires_in: 3600, refresh_token: 'refresh-1', token_type: 'bearer',
+        }));
+        vv.failNext('/OAuth/Token', ['ECONNRESET']);
+        useFakeTimers();
+
+        const { value: client, error } = await settle(
+            new Authorize().getVaultApi('client-id', 'client-secret', 'user', 'pass', '', BASE_URL, 'cust', 'db')
+        );
+
+        expect(error).toBeUndefined();
+        expect(client.getSecurityToken()).toBe('access-1');
+        expect(vv.requests.filter(r => r.path === '/OAuth/Token')).toHaveLength(2);
     });
 
     it('acquires a JWT when the JWT request first gets a reset connection', async () => {
