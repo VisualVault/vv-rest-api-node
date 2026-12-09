@@ -61,7 +61,7 @@ describe('fetchWithRetry', () => {
     it('retries an idempotent method after a reset connection whatever its letter case', async () => {
         const fetch = stubFetchFailingOnce('ECONNRESET');
 
-        const { error } = await settle(fetchWithRetry(URL_UNDER_TEST, { method: 'put' }));
+        const { error } = await settle(fetchWithRetry(URL_UNDER_TEST, { method: 'delete' }));
 
         expect(error).toBeUndefined();
         expect(fetch).toHaveBeenCalledTimes(2);
@@ -74,6 +74,15 @@ describe('fetchWithRetry', () => {
 
         expect(error).toBeUndefined();
         expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends a PUT once and rejects after a reset connection, as some PUT routes create a new revision', async () => {
+        const fetch = stubFetchFailingOnce('ECONNRESET');
+
+        const { error } = await settle(fetchWithRetry(URL_UNDER_TEST, { method: 'PUT' }));
+
+        expect(error.cause.code).toBe('ECONNRESET');
+        expect(fetch).toHaveBeenCalledTimes(1);
     });
 
     it.each(['UND_ERR_CONNECT_TIMEOUT', 'ENETUNREACH'])('retries a POST after %s, as the request was not sent', async (code) => {
