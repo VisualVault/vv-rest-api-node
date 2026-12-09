@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `studioApi.microservices.complete(runToken, result, message)` sends `message` in a JSON body (`{ "message": "..." }`) and no longer puts it in the query string. StudioApi logs the full request URL, and a message can hold personal data. A message over about 8 KB also made the URL longer than StudioApi's request-line limit, so the Completion was refused and the Run stayed `Dispatched`. `action` and `result` stay in the query, and the signature does not change. When `message` is empty or not given, no body is sent. A StudioApi that does not read the body yet ignores it and still completes the Run, but loses the message. `scheduledProcess.postCompletion` does not change and still sends `message` in the query string to VVCore.
 
+### Fixed
+- The declared TypeScript return types of 12 methods now match what they return at runtime. Every HTTP call resolves with the response text, and a file download resolves with a `Buffer`. Runtime behavior does not change. TypeScript code that relies on the old types can fail to compile, for example code that assigns a result to a variable of type `object`, or that treats the `getFormInstancePDF` result as a `string`. To get an object from a string result, parse it with `JSON.parse`.
+  - `Promise<object>` becomes `Promise<string>`: `studioApi.workflow.getWorkflow`, `getWorkflowByName`, `getWorkflowVariables`, `triggerWorkflow`, `terminateWorkflow`, `GetWorkflowHistoryForObject` and `GetRunningWorkflowForObject`; `objectsApi.models.getModels` and `getModelById`; `studioApi.permissions.getUserFeatures`; `notificationsApi.users.forceUIRefresh`.
+  - `Promise<string>` becomes `Promise<Buffer>`: `forms.getFormInstancePDF`, which downloads the PDF as bytes, as `reports.getReportPDF` does.
+
 ## [2.2.0-beta.3]
 
 ### Added
