@@ -91,7 +91,7 @@ describe('studioApi.microservices', () => {
     });
 
     describe('complete', () => {
-        it('posts the Completion to the StudioApi route for the Run token with action complete', async () => {
+        it('posts the Completion to the StudioApi route for the Run token, with the message in a JSON body', async () => {
             const client = await authenticate();
             server.requests.length = 0;
 
@@ -102,8 +102,8 @@ describe('studioApi.microservices', () => {
                 {
                     method: 'POST',
                     path: `/api/v1/Microservices/runs/${RUN_TOKEN}/completion`,
-                    query: { action: 'complete', result: 'false', message: 'Failed step 3' },
-                    body: undefined,
+                    query: { action: 'complete', result: 'false' },
+                    body: '{"message":"Failed step 3"}',
                 },
             ]);
         });
@@ -115,7 +115,20 @@ describe('studioApi.microservices', () => {
             await client.studioApi.microservices.complete(RUN_TOKEN);
 
             const completionRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
-            expect(completionRequest.query).toEqual({ action: 'complete' });
+            expect({ query: completionRequest.query, body: completionRequest.body }).toEqual({
+                query: { action: 'complete' },
+                body: undefined,
+            });
+        });
+
+        it('sends no body when the message is empty', async () => {
+            const client = await authenticate();
+            server.requests.length = 0;
+
+            await client.studioApi.microservices.complete(RUN_TOKEN, true, '');
+
+            const completionRequest = server.requests.find((request) => request.host === STUDIO_API_URL);
+            expect(completionRequest.body).toBeUndefined();
         });
 
         it('sends a result of 0 as the string "0"', async () => {

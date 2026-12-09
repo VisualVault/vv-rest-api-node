@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0-beta.4]
+
+### Changed
+- `studioApi.microservices.complete(runToken, result, message)` sends `message` in a JSON body (`{ "message": "..." }`) and no longer puts it in the query string. StudioApi logs the full request URL, and a message can hold personal data. A message over about 8 KB also made the URL longer than StudioApi's request-line limit, so the Completion was refused and the Run stayed `Dispatched`. `action` and `result` stay in the query, and the signature does not change. When `message` is empty or not given, no body is sent. A StudioApi that does not read the body yet ignores it and still completes the Run, but loses the message. `scheduledProcess.postCompletion` does not change and still sends `message` in the query string to VVCore.
+
 ## [2.2.0-beta.3]
 
 ### Added
