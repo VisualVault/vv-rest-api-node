@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** a POST that fails with `ECONNRESET`, `ETIMEDOUT` or `ESOCKETTIMEDOUT` now rejects at once and is not sent again. These errors can come after the server already has the request, so a retry could run a write twice: a `studioApi.microservices.run` that got a reset while StudioApi ran the Microservice ran the Microservice again, and the caller saw a normal success. A POST on a stale keep-alive socket also fails this way. The error does not change: a `TypeError('fetch failed')` with the system error code on `cause.code`.
+  - `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are still retried up to 3 times on these errors.
+  - Every method, POST included, is still retried on `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN` and `EHOSTUNREACH`, which prove the request was not sent.
+  - The OAuth token requests (password grant and refresh token) are still retried on every connection error, because asking for a token twice does no harm.
+
 ## [2.2.0-beta.4]
 
 ### Changed
