@@ -6,25 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
-
-### Changed
-- **Breaking:** a POST that fails with `ECONNRESET`, `ETIMEDOUT` or `ESOCKETTIMEDOUT` now rejects at once and is not sent again. These errors can come after the server already has the request, so a retry could run a write twice: a `studioApi.microservices.run` that got a reset while StudioApi ran the Microservice ran the Microservice again, and the caller saw a normal success. A POST on a stale keep-alive socket also fails this way. The error does not change: a `TypeError('fetch failed')` with the system error code on `cause.code`.
-  - `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are still retried up to 3 times on these errors.
-  - Every method, POST included, is still retried on `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN` and `EHOSTUNREACH`, which prove the request was not sent.
-  - The OAuth token requests (password grant and refresh token) are still retried on every connection error, because asking for a token twice does no harm.
-
 ## [2.2.0-beta.4]
 
 ### Changed
-- `studioApi.microservices.complete(runToken, result, message)` sends `message` in a JSON body (`{ "message": "..." }`) and no longer puts it in the query string. StudioApi logs the full request URL, and a message can hold personal data. A message over about 8 KB also made the URL longer than StudioApi's request-line limit, so the Completion was refused and the Run stayed `Dispatched`. `action` and `result` stay in the query, and the signature does not change. When `message` is empty or not given, no body is sent. A StudioApi that does not read the body yet ignores it and still completes the Run, but loses the message. `scheduledProcess.postCompletion` does not change and still sends `message` in the query string to VVCore.
+- `studioApi.microservices.complete(runToken, result, message)` sends `message` in a JSON body (`{ "message": "..." }`) instead of the query string: StudioApi logs request URLs, and a message over about 8 KB made the URL too long, so the Completion was refused. The signature does not change, and no body is sent when `message` is empty. A StudioApi that does not read the body yet still completes the Run but drops the message. `scheduledProcess.postCompletion` still sends `message` in the query string.
 
 ### Fixed
-- The declared TypeScript return types of 12 methods now match what they return at runtime. Every HTTP call resolves with the response text, and a file download resolves with a `Buffer`. Runtime behavior does not change. TypeScript code that relies on the old types can fail to compile, for example code that assigns a result to a variable of type `object`, or that treats the `getFormInstancePDF` result as a `string`. To get an object from a string result, parse it with `JSON.parse`.
+- The TypeScript return types of 12 methods now match what they return at runtime. Runtime behavior does not change, but code that relies on the old types can fail to compile. To get an object from a string result, parse it with `JSON.parse`.
   - `Promise<object>` becomes `Promise<string>`: `studioApi.workflow.getWorkflow`, `getWorkflowByName`, `getWorkflowVariables`, `triggerWorkflow`, `terminateWorkflow`, `GetWorkflowHistoryForObject` and `GetRunningWorkflowForObject`; `objectsApi.models.getModels` and `getModelById`; `studioApi.permissions.getUserFeatures`; `notificationsApi.users.forceUIRefresh`.
-  - `Promise<string>` becomes `Promise<Buffer>`: `forms.getFormInstancePDF`, which downloads the PDF as bytes, as `reports.getReportPDF` does.
+  - `Promise<string>` becomes `Promise<Buffer>`: `forms.getFormInstancePDF`.
+- The connection retry added in 2.2.0-beta.1 no longer sends a POST twice, and now covers connect timeouts. It retries up to 3 times as follows:
+  - Every method, POST included, is retried when the request was not sent: `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `EHOSTUNREACH`, and, new in this release, `ENETUNREACH` and a connect timeout (`UND_ERR_CONNECT_TIMEOUT`). A host that never answers now rejects after about 41 s instead of 10 s.
+  - `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are also retried on `ECONNRESET`, `ETIMEDOUT` and `ESOCKETTIMEDOUT`. A POST, file uploads included, now rejects at once on these errors, as in 2.1.0: the server can already have the request, so a retry could run a write twice, as a `studioApi.microservices.run` did. The error does not change: a `TypeError('fetch failed')` with the code on `cause.code`.
+  - The OAuth token requests (password grant and refresh token) are the exception: these POSTs are retried on all of these errors, because asking for a token twice does no harm.
+  - Headers and body timeouts (`UND_ERR_HEADERS_TIMEOUT`, `UND_ERR_BODY_TIMEOUT`) are never retried.
 
-## [2.2.0-beta.3]
+## [2.2.0-beta.3] - 2026-11-30
 
 ### Added
 - `client.studioApi.microservices`, a public manager for Microservices. New scripts call it in place of `scripts.runWebService` and `scheduledProcess.postCompletion`, which keep calling VVCore. It exists when StudioApi is enabled for the Database, next to `workflow` and `permissions`. Its routes are served by the .NET StudioApi. While `studioApiUrl` names the Lambda StudioApi, which has no Microservices routes, point it at the .NET host with `useBaseUrl`.

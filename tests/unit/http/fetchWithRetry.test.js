@@ -75,4 +75,22 @@ describe('fetchWithRetry', () => {
         expect(error).toBeUndefined();
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    it.each(['UND_ERR_CONNECT_TIMEOUT', 'ENETUNREACH'])('retries a POST after %s, as the request was not sent', async (code) => {
+        const fetch = stubFetchFailingOnce(code);
+
+        const { error } = await settle(fetchWithRetry(URL_UNDER_TEST, { method: 'POST' }));
+
+        expect(error).toBeUndefined();
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends a POST once and rejects when no response headers come in time, even when the caller allows unsafe retries', async () => {
+        const fetch = stubFetchFailingOnce('UND_ERR_HEADERS_TIMEOUT');
+
+        const { error } = await settle(fetchWithRetry(URL_UNDER_TEST, { method: 'POST' }, { retryUnsafe: true }));
+
+        expect(error.cause.code).toBe('UND_ERR_HEADERS_TIMEOUT');
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
 });
